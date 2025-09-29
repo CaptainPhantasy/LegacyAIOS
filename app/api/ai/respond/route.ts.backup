@@ -1,0 +1,91 @@
+import { NextRequest } from 'next/server';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
+import { estimateCredits } from '@/lib/ai/costs';
+import { requireCredits, finalizeDebit } from '@/lib/billing/guard';
+import { getAIProviderConfig } from '@/lib/config';
+import OpenAI from 'openai';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+export async function POST(req: NextRequest) {
+  const supabase = createRouteHandlerClient({ cookies });
+  const { data: { session } } = await supabase.auth.getSession();
+  
+  if (!session) {
+    return new Response('Unauthorized', { status: 401 });
+  }
+  
+  const body = await req.json();
+  const model = body.model || 'anthropic/claude-3.5-sonnet';
+  const tokensIn = body.messages.reduce((sum: number, m: any) => 
+    sum + (m.content?.length || 0) / 4, 0
+  );
+  const tokensOutCap = body.max_tokens || 2000;
+  
+  // Check credits
+  const estimatedCredits = estimateCredits(model, tokensIn, tokensOutCap);
+  await requireCredits(session.user.id, estimatedCredits);
+  
+  try {
+    // Get user's AI provider config
+    const { openrouterKey, anthropicKey, baseURL } = await getAIProviderConfig(session.user.id);
+    
+    if (!openrouterKey && !anthropicKey) {
+      return new Response('No AI provider configured. Please set up your API keys in Settings.', { status: 400 });
+    }
+    
+    // Use appropriate provider
+    let client;
+    if (anthropicKey && model.startsWith('anthropic/')) {
+      // Direct Anthropic
+      client = new OpenAI({
+        baseURL: 'https://api.anthropic.com',
+        apiKey: anthropicKey
+      });
+    } else if (openrouterKey) {
+      // OpenRouter
+      client = new OpenAI({
+        baseURL,
+        apiKey: openrouterKey
+      });
+    } else {
+      return new Response('Selected model not available with your current configuration.', { status: 400 });
+    }
+    
+    // Make AI call
+    const completion = await client.chat.completions.create({
+      model,
+      messages: body.messages,
+      max_tokens: tokensOutCap,
+      temperature: body.temperature ?? 0.7,
+      tools: body.tools,
+      stream: body.stream ?? false
+    });
+    
+    // Log usage
+    const actualCredits = estimateCredits(model, 
+      completion.usage?.prompt_tokens || tokensIn,
+      completion.usage?.completion_tokens || 0
+    );
+    
+    await supabase.from('ai_usage').insert({
+      user_id: session.user.id,
+      model,
+      tokens_in: completion.usage?.prompt_tokens || 0,
+      tokens_out: completion.usage?.completion_tokens || 0,
+      cost_usd: actualCredits / 1000,
+      credits: actualCredits
+    });
+    
+    // Debit credits
+    await finalizeDebit(session.user.id, actualCredits);
+    
+    return Response.json(completion);
+    
+  } catch (error: any) {
+    console.error('AI error:', error);
+    return new Response(error.message, { status: 500 });
+  }
+}

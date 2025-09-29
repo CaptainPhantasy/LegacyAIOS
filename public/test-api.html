@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LegacyAI OS - API Integration Test</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 14px;
+    }
+    .success {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+    }
+    .error {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+    }
+    .warning {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid #f59e0b;
+    }
+    .info {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid #3b82f6;
+    }
+    button {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px 5px;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #059669;
+    }
+    button:disabled {
+      background: #6b7280;
+      cursor: not-allowed;
+    }
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 LegacyAI OS - API Integration Test</h1>
+
+    <div class="test-section">
+      <h2>📋 API Configuration Status</h2>
+      <div id="config-status"></div>
+    </div>
+
+    <div class="test-section">
+      <h2>🔧 Test Controls</h2>
+      <button onclick="runAllTests()">Run All Tests</button>
+      <button onclick="testChatEndpoint()">Test Chat Endpoint</button>
+      <button onclick="testConversation()">Test Conversation</button>
+      <button onclick="clearResults()">Clear Results</button>
+    </div>
+
+    <div class="test-section">
+      <h2>📊 Test Results</h2>
+      <div id="results"></div>
+    </div>
+  </div>
+
+  <script>
+    // Check API configuration on load
+    function checkApiConfig() {
+      const configStatus = document.getElementById('config-status');
+      const apiConfig = localStorage.getItem('legacyai-api-config');
+
+      if (!apiConfig) {
+        configStatus.innerHTML = '<div class="test-result warning">⚠️ No API configuration found. Please configure API keys in Workspace Settings.</div>';
+        return null;
+      }
+
+      try {
+        const config = JSON.parse(apiConfig);
+        const keys = [];
+
+        if (config.openrouter_api_key) keys.push('OpenRouter');
+        if (config.anthropic_api_key) keys.push('Anthropic');
+        if (config.openai_api_key) keys.push('OpenAI');
+
+        if (keys.length > 0) {
+          configStatus.innerHTML = `
+            <div class="test-result success">✅ API Keys Configured: ${keys.join(', ')}</div>
+            <div class="test-result info">📝 Using keys from localStorage (legacyai-api-config)</div>
+          `;
+          return config;
+        } else {
+          configStatus.innerHTML = '<div class="test-result error">❌ No valid API keys found in configuration</div>';
+          return null;
+        }
+      } catch (error) {
+        configStatus.innerHTML = `<div class="test-result error">❌ Error parsing API configuration: ${error.message}</div>`;
+        return null;
+      }
+    }
+
+    // Log result to the results div
+    function logResult(message, type = 'info') {
+      const results = document.getElementById('results');
+      const timestamp = new Date().toLocaleTimeString();
+      const result = document.createElement('div');
+      result.className = `test-result ${type}`;
+      result.innerHTML = `[${timestamp}] ${message}`;
+      results.appendChild(result);
+      results.scrollTop = results.scrollHeight;
+    }
+
+    // Clear results
+    function clearResults() {
+      document.getElementById('results').innerHTML = '';
+      logResult('Results cleared', 'info');
+    }
+
+    // Test the chat endpoint
+    async function testChatEndpoint() {
+      const config = checkApiConfig();
+      if (!config) {
+        logResult('Cannot test: No API configuration found', 'error');
+        return;
+      }
+
+      logResult('Testing /api/ai/chat-mvp endpoint...', 'info');
+
+      try {
+        const response = await fetch('/api/ai/chat-mvp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Config': JSON.stringify(config)
+          },
+          body: JSON.stringify({
+            messages: [
+              { role: 'user', content: 'Respond with exactly: "LegacyAI OS test successful"' }
+            ],
+            model: 'claude-3.5-sonnet',
+            max_tokens: 50
+          })
+        });
+
+        const responseText = await response.text();
+
+        if (response.ok) {
+          const data = JSON.parse(responseText);
+          logResult(`✅ Chat endpoint working!`, 'success');
+          logResult(`Response: "${data.content}"`, 'success');
+          if (data.usage) {
+            logResult(`Tokens used: ${JSON.stringify(data.usage)}`, 'info');
+          }
+        } else {
+          logResult(`❌ Chat endpoint failed (${response.status})`, 'error');
+          logResult(`Error: ${responseText}`, 'error');
+        }
+      } catch (error) {
+        logResult(`❌ Network error: ${error.message}`, 'error');
+      }
+    }
+
+    // Test a multi-turn conversation
+    async function testConversation() {
+      const config = checkApiConfig();
+      if (!config) {
+        logResult('Cannot test: No API configuration found', 'error');
+        return;
+      }
+
+      logResult('Testing multi-turn conversation...', 'info');
+
+      const conversation = [
+        { role: 'user', content: 'Hi! Can you remember my name if I tell you? My name is TestUser.' },
+        { role: 'assistant', content: 'Hello TestUser! Yes, I can remember your name during our conversation.' },
+        { role: 'user', content: 'What is my name?' }
+      ];
+
+      try {
+        const response = await fetch('/api/ai/chat-mvp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Config': JSON.stringify(config)
+          },
+          body: JSON.stringify({
+            messages: conversation,
+            model: 'claude-3.5-sonnet',
+            max_tokens: 100
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          logResult('✅ Multi-turn conversation working!', 'success');
+          logResult(`AI Response: "${data.content}"`, 'success');
+
+          // Check if the response contains the name
+          if (data.content.toLowerCase().includes('testuser')) {
+            logResult('✅ Context retention verified - AI remembered the name!', 'success');
+          } else {
+            logResult('⚠️ AI response did not include the expected name', 'warning');
+          }
+        } else {
+          const error = await response.text();
+          logResult(`❌ Conversation test failed: ${error}`, 'error');
+        }
+      } catch (error) {
+        logResult(`❌ Network error: ${error.message}`, 'error');
+      }
+    }
+
+    // Test different providers
+    async function testProviders() {
+      const config = checkApiConfig();
+      if (!config) {
+        logResult('Cannot test: No API configuration found', 'error');
+        return;
+      }
+
+      logResult('Testing provider fallback order...', 'info');
+
+      const providers = [
+        { name: 'OpenRouter', key: 'openrouter_api_key' },
+        { name: 'Anthropic', key: 'anthropic_api_key' },
+        { name: 'OpenAI', key: 'openai_api_key' }
+      ];
+
+      for (const provider of providers) {
+        if (!config[provider.key]) {
+          logResult(`⏭️ Skipping ${provider.name} (not configured)`, 'warning');
+          continue;
+        }
+
+        // Test with only this provider's key
+        const testConfig = {
+          [provider.key]: config[provider.key]
+        };
+
+        try {
+          const response = await fetch('/api/ai/chat-mvp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-API-Config': JSON.stringify(testConfig)
+            },
+            body: JSON.stringify({
+              messages: [
+                { role: 'user', content: 'Reply with just "OK"' }
+              ],
+              model: 'claude-3.5-sonnet',
+              max_tokens: 10
+            })
+          });
+
+          if (response.ok) {
+            logResult(`✅ ${provider.name} provider working`, 'success');
+          } else {
+            const error = await response.text();
+            logResult(`❌ ${provider.name} provider failed: ${error.substring(0, 100)}`, 'error');
+          }
+        } catch (error) {
+          logResult(`❌ ${provider.name} network error: ${error.message}`, 'error');
+        }
+      }
+    }
+
+    // Run all tests
+    async function runAllTests() {
+      clearResults();
+      logResult('🚀 Starting comprehensive API integration tests...', 'info');
+
+      await testChatEndpoint();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      await testConversation();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      await testProviders();
+
+      logResult('✅ All tests completed!', 'success');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      checkApiConfig();
+      logResult('Test page loaded. Click "Run All Tests" to begin.', 'info');
+    });
+  </script>
+</body>
+</html>

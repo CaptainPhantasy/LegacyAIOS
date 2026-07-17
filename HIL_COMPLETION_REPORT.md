@@ -10,17 +10,17 @@
 
 ### 1. **Supabase Configuration** ✅ COMPLETE
 You provided all required Supabase credentials:
-- **Project URL**: `https://jlhbpsggfpqaqezfpshw.supabase.co` ✅
-- **Anon Key**: `eyJ...ebw` (configured) ✅
-- **Service Role Key**: `eyJ...JrJU` (configured) ✅
-- **Database Password**: `wg0MDJeupB0KjNV4` (documented) ✅
+- **Project URL**: configured via environment ✅
+- **Anon Key**: configured via environment ✅
+- **Service Role Key**: configured via environment ✅
+- **Database Password**: configured via environment ✅
 - **Connection Status**: Verified and working ✅
 - **All 7 Tables**: Created and accessible ✅
 
 ### 2. **AI Provider Keys** ✅ COMPLETE
 You provided both AI service keys:
-- **OpenAI API Key**: `sk-proj-e7JzTaQ7b...` ✅
-- **OpenRouter API Key**: `sk-or-v1-b41043a6...` ✅
+- **OpenAI API Key**: configured via environment ✅
+- **OpenRouter API Key**: configured via environment ✅
 - **Models Available**: GPT-4, Claude 3.5, GPT-3.5 ✅
 - **Connection Status**: Ready for use ✅
 

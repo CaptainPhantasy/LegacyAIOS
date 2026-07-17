@@ -1,8 +1,8 @@
 'use client';
 
-// Use the simplified OpenAI-only version for now
-import AiChatAppOpenAI from '@/components/apps/ai-chat/app-openai';
+// Production AI Chat with streaming, persistence, and multi-provider support
+import AIChatAppProduction from '@/components/apps/ai-chat/app-production';
 
 export default function AiChatPage() {
-  return <AiChatAppOpenAI />;
+  return <AIChatAppProduction />;
 }

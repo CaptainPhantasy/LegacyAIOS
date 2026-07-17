@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 
 import { wallpaperGradients, wallpaperImages, wallpaperPresets, type WallpaperPreset } from '@/components/desktop/wallpaper';
 import { desktopThemeOptions } from '@/components/desktop/theme-presets';
@@ -72,10 +73,13 @@ export default function SystemPreferencesApp() {
                   }`}
                 >
                   {preset in wallpaperImages ? (
-                    <img
+                    <Image
                       src={wallpaperImages[preset as keyof typeof wallpaperImages]}
                       alt={metadata.label}
+                      width={300}
+                      height={128}
                       className="h-32 w-full object-cover"
+                      unoptimized
                     />
                   ) : (
                     <div className={`h-32 bg-gradient-to-br ${wallpaperGradients[preset as keyof typeof wallpaperGradients] || wallpaperGradients.sunset}`} />

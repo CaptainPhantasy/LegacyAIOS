@@ -1,0 +1,17 @@
+/* Fix for browser window dragging issue */
+.browser-content-wrapper {
+  pointer-events: auto;
+  user-select: text;
+}
+
+/* Ensure browser header doesn't trigger window drag */
+.browser-header {
+  pointer-events: auto;
+}
+
+/* Prevent browser elements from triggering window drag */
+.browser-navigation-bar,
+.browser-url-bar,
+.browser-content {
+  pointer-events: auto;
+}

@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 export const wallpaperGradients = {
   sunset: 'from-[#FDB99B] via-[#CF8BF3] to-[#A770EF]',
   golden: 'from-[#FFD89B] via-[#FA709A] to-[#B06AB3]',
@@ -32,10 +34,13 @@ export function WallpaperBackground({ preset = 'dreamy' }: WallpaperBackgroundPr
   if (isImage && imageUrl) {
     return (
       <div className="absolute inset-0 overflow-hidden">
-        <img
+        <Image
           src={imageUrl}
           alt="Desktop wallpaper"
-          className="absolute inset-0 h-full w-full object-cover"
+          fill
+          className="object-cover"
+          unoptimized
+          priority
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
       </div>

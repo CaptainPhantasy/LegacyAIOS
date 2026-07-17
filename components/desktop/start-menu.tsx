@@ -74,11 +74,12 @@ export function StartMenu() {
     return acc;
   }, {} as Record<string, typeof windowDefinitions>);
 
-  const categoryOrder = ['ai', 'development', 'workspace', 'automation', 'data', 'files', 'internet', 'system', 'other'];
+  const categoryOrder = ['ai', 'development', 'workspace', 'utilities', 'automation', 'data', 'files', 'internet', 'system', 'other'];
   const categoryLabels: Record<string, string> = {
     ai: 'AI & Intelligence',
     development: 'Development',
     workspace: 'Workspace',
+    utilities: 'Utilities',
     automation: 'Automation',
     data: 'Data & Analytics',
     files: 'Files & Storage',

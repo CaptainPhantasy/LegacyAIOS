@@ -1,3 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Prevent body scrolling and ensure desktop takes full viewport */
+html, body {
+  height: 100%;
+  overflow: hidden;
+}

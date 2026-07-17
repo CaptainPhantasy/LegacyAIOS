@@ -1,9 +1,18 @@
 import crypto from 'crypto';
 
 const algorithm = 'aes-256-gcm';
-const key = Buffer.from(process.env.ENCRYPTION_KEY!, 'hex'); // 32 bytes
+
+function getEncryptionKey(): Buffer {
+  const encodedKey = process.env.ENCRYPTION_KEY;
+  if (!encodedKey || !/^[0-9a-f]{64}$/i.test(encodedKey)) {
+    throw new Error('ENCRYPTION_KEY must be a 64-character hexadecimal value');
+  }
+
+  return Buffer.from(encodedKey, 'hex');
+}
 
 export function encrypt(text: string): string {
+  const key = getEncryptionKey();
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(algorithm, key, iv);
   
@@ -17,6 +26,7 @@ export function encrypt(text: string): string {
 }
 
 export function decrypt(encryptedText: string): string {
+  const key = getEncryptionKey();
   const parts = encryptedText.split(':');
   if (parts.length !== 3) {
     throw new Error('Invalid encrypted data format');

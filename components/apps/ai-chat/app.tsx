@@ -583,7 +583,7 @@ export function AiChatApp({ variant = 'page' }: AiChatAppProps) {
           </aside>
         </div>
 
-        <form onSubmit={handleSubmit} className="border-t border-black/10 bg-black/5 text-slate-800 px-6 py-4">
+        <form onSubmit={handleSubmit} className="text-slate-800 px-6 py-4">
           <div className="mb-3 grid gap-3 md:grid-cols-2">
             <div className="flex flex-col gap-2 text-xs">
               <label className="text-slate-600">Model</label>

@@ -13,7 +13,9 @@
 
 ## 🚀 Overview
 
-LegacyAI OS is a web-based operating system that brings desktop computing to the browser. Built with Next.js 14 and TypeScript, it provides a full-featured desktop environment with AI-powered applications, all running in your web browser.
+LegacyAI OS is a web-based operating system that brings desktop computing to the browser. Built with Next.js 14 and TypeScript, it provides a full-featured desktop environment with 32 AI-powered applications, all running in your web browser.
+
+**Latest Update (Phase 3 & 4 Complete)**: Now featuring 32 fully integrated applications including AI Chat, Agent Studio, Automation, Database Browser, and 28 more specialized tools for productivity, development, and system management.
 
 ## ✨ Features
 
@@ -23,80 +25,92 @@ LegacyAI OS is a web-based operating system that brings desktop computing to the
 - 🎨 **Dynamic Wallpapers** - Choose from gradient backgrounds or custom images
 - 🎯 **Smart Window Positioning** - Automatic window arrangement and management
 
-### Applications
+### Applications (32 Total)
 
-#### 🤖 AI Chat
-- Multi-provider support (OpenAI, Anthropic, OpenRouter)
-- Tool calling and function execution
-- Model Context Protocol (MCP) support
-- Streaming responses with real-time updates
+#### 🤖 AI & Automation (5 apps)
+- **AI Chat** - Multi-provider AI assistant with tool calling and MCP support
+- **Agent Studio** - Design and deploy reusable AI agents
+- **Prompt Studio** - Experiment with structured prompts and schemas
+- **Automation Studio** - Visual workflow builder with multi-step pipelines
+- **Tool Registry** - Document and manage internal tools
 
-#### 🧠 Agent Studio
-- Design and deploy reusable AI agents
-- Custom prompt engineering
-- Agent duplication and tuning
+#### 💻 Development & Data (3 apps)
+- **Code Editor** - Monaco editor with AI-assisted coding
+- **Database Browser** - Supabase integration with SQL query editor
+- **Terminal** - WebContainer-powered browser terminal
 
-#### ⚙️ Automation Studio
-- Visual workflow builder
-- Multi-step automation pipelines
-- Runbook-style execution
+#### 📁 Files & Content (5 apps)
+- **File Manager** - Project file browsing with preview
+- **File Explorer** - WebContainer filesystem tree view
+- **Image Viewer** - View images with AI-powered analysis
+- **Video Player** - HTML5 video with subtitles and custom controls
+- **Music Player** - Audio player with playlist support
 
-#### 💾 Database Browser
-- Supabase integration
-- SQL query editor
-- Visual data exploration
-- Table management
+#### 📝 Productivity (5 apps)
+- **Calendar** - Events with AI natural language creation
+- **Tasks** - Task management with smart due dates
+- **Notes** - Rich text note-taking with tagging
+- **Notepad** - Lightweight plain text editor
+- **Markdown Viewer** - Live markdown preview with GFM support
 
-#### 📝 Code Editor
-- Monaco editor (VS Code engine)
-- Syntax highlighting
-- AI-assisted coding
-- Multiple language support
+#### 💬 Communication (3 apps)
+- **Chat** - Real-time messaging with channels
+- **Email** - Email client with AI smart replies
+- **Contacts** - Contact management with AI enhancements
 
-#### 📁 File Manager
-- Project file browsing
-- Preview capabilities
-- Asset management
-- Drag-and-drop support
+#### 🔧 Utilities (6 apps)
+- **Calculator** - Scientific calculator with AI natural language math
+- **Clock** - World clock, timer, stopwatch, and alarms
+- **Weather** - Current conditions and 5-day forecast
+- **Voice Recorder** - Audio recording with AI transcription
+- **Screenshot Tool** - Capture and annotate screenshots
+- **Web Browser** - Proxy-based browsing with multiple view modes
 
-#### 🎨 Prompt Studio
-- Structured prompt experimentation
-- Response schema validation
-- Template management
+#### ⚙️ System (5 apps)
+- **System Monitor** - Real-time CPU, memory, network monitoring
+- **Process Manager** - View and manage running applications
+- **System Preferences** - Theme, wallpaper, and layout customization
+- **Workspace Settings** - Billing, credits, and API key management
+- **App Store** - Discover and manage applications
+- **Help** - Documentation, shortcuts, and AI-powered help
 
-#### 🌐 Web Browser
-- Proxy-based external site access
-- Three viewing modes (Standard, Reader, Source)
-- Bookmarks management
-- Security indicators
+## 🎯 Phase 3 & 4 Completion Highlights
 
-#### 💻 Terminal
-- WebContainer-powered terminal
-- Browser-based command execution
-- Package management
-- File system access
+### New Capabilities Added
+- **17 New Applications** - Expanded from 15 to 32 total apps
+- **Event Bus System** - Type-safe inter-app communication
+- **Enhanced AI Integration** - Natural language support across 12+ apps
+- **WebContainer Integration** - Browser-based code execution
+- **Real-time Features** - Chat, presence, and live updates
+- **Advanced UI** - Drag-and-drop, multi-view, rich text editing
 
-#### 🛠️ Tool Registry
-- Internal tool documentation
-- API management
-- Integration configuration
+### Architecture Improvements
+- Global Event Bus for app communication
+- Unified AI provider abstraction
+- WebContainer filesystem integration
+- Modular app architecture
+- Type-safe event system
+- Performance optimizations
 
-#### ⚙️ Settings & Preferences
-- System preferences
-- Theme customization
-- Wallpaper selection
-- Window chrome options
+### Known Limitations
+- **Maps App**: Temporarily disabled (Turbopack/Leaflet CSS compatibility)
+- **PDF Viewer**: Temporarily disabled (Turbopack/PDF.js compatibility)
+
+Both will be re-enabled when Turbopack compatibility is resolved.
 
 ## 🛠️ Technology Stack
 
 - **Framework**: Next.js 14 with Turbopack
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
+- **Language**: TypeScript 5.0
+- **Styling**: Tailwind CSS 3.0
 - **State Management**: Zustand
-- **Database**: Supabase
-- **AI Integration**: OpenAI, Anthropic, OpenRouter
+- **Database**: Supabase (PostgreSQL)
+- **AI Integration**: OpenAI, Anthropic Claude, OpenRouter
+- **Code Editor**: Monaco Editor (VS Code engine)
+- **Terminal**: WebContainer (StackBlitz)
+- **Real-time**: Supabase Realtime
 - **Authentication**: Supabase Auth
-- **Payment**: Stripe (optional)
+- **Payment**: Stripe (optional, disabled in beta)
 - **Rate Limiting**: Upstash Redis
 
 ## 📦 Installation
@@ -140,6 +154,9 @@ OPENROUTER_API_KEY=your_openrouter_key
 # Other configurations
 ENCRYPTION_KEY=your_32_byte_hex_key
 ```
+
+Keep these values in local or deployment environment configuration only. Never
+commit provider keys, database credentials, or generated environment files.
 
 4. Run the development server:
 ```bash
@@ -187,21 +204,35 @@ npm start          # Start production server
 ### Project Structure
 ```
 LegacyAI-OS/
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes
-│   └── apps/              # Application pages
-├── components/            # React components
-│   ├── apps/             # App-specific components
-│   ├── desktop/          # Desktop environment
-│   └── icons/            # Icon components
-├── lib/                   # Utilities and libraries
-│   ├── ai/               # AI integration
-│   ├── billing/          # Payment processing
-│   ├── database/         # Database utilities
-│   └── execution/        # Code execution
-├── public/               # Static assets
-└── styles/              # Global styles
+├── app/                      # Next.js app directory
+│   ├── api/                 # API routes
+│   │   ├── ai/             # AI provider endpoints
+│   │   ├── auth/           # Authentication
+│   │   ├── billing/        # Stripe integration
+│   │   └── db/             # Database operations
+│   └── apps/                # Application pages (32 apps)
+├── components/              # React components
+│   ├── apps/               # App-specific components
+│   ├── desktop/            # Desktop environment & window manager
+│   └── icons/              # Icon components
+├── lib/                     # Utilities and libraries
+│   ├── ai/                 # AI integration layer
+│   ├── billing/            # Payment processing
+│   ├── database/           # Database utilities
+│   ├── events/             # Event Bus system
+│   ├── execution/          # WebContainer integration
+│   └── webcontainer/       # Terminal execution
+├── docs/                    # Documentation
+│   └── APPS.md             # Comprehensive app documentation
+├── tests/                   # Test suites
+│   └── e2e/                # End-to-end tests
+├── public/                  # Static assets
+└── styles/                 # Global styles
 ```
+
+## 📚 Documentation
+
+- **[App Documentation](docs/APPS.md)** - Comprehensive guide to all 32 applications
 
 ## 🤝 Contributing
 

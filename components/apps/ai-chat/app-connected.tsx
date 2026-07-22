@@ -171,7 +171,7 @@ export default function AiChatApp() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="border-t border-black/10 bg-black/5 text-slate-800 px-6 py-4">
+      <form onSubmit={handleSubmit} className="text-slate-800 px-6 py-4">
         <div className="flex gap-3">
           <input
             type="text" value={input}

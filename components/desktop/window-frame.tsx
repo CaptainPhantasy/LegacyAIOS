@@ -24,7 +24,7 @@ export function WindowFrame({ window, children }: WindowFrameProps) {
   const theme = windowThemeClasses[themeKey] ?? windowThemeClasses.warm;
 
   const definition = windowRegistry[window.appId];
-  const minSize = definition?.minSize ?? { width: 480, height: 360 };
+  const minSize = definition?.minSize ?? { width: 300, height: 200 };
 
   const handleFocus = () => {
     focusWindow(window.id);

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 const supabase = createClientComponentClient();
 import type { Workflow, WorkflowStep } from '@/lib/automation/types';
+import { useEventBusAll } from '@/lib/events/use-event-bus';
+import type { EventName } from '@/lib/events/types';
 
 interface ToolDefinition {
   name: string;
@@ -44,6 +46,24 @@ export default function AutomationStudio() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [execution, setExecution] = useState<ExecutionResult | null>(null);
+  const [eventLog, setEventLog] = useState<Array<{ eventName: EventName; payload: any; timestamp: number }>>([]);
+
+  // Listen to ALL events for automation triggers
+  useEventBusAll((eventName, payload) => {
+    // Log the event
+    setEventLog((prev) => [
+      ...prev.slice(-99), // Keep last 100 events
+      {
+        eventName,
+        payload,
+        timestamp: Date.now(),
+      },
+    ]);
+
+    // Check if any workflows should be triggered by this event
+    // In a real implementation, this would check workflow triggers and execute them
+    console.log(`[Automation] Event received: ${eventName}`, payload);
+  });
 
   useEffect(() => {
     (async () => {
@@ -178,7 +198,7 @@ export default function AutomationStudio() {
 
   return (
     <div className="flex h-full  ">
-      <aside className="w-72 border-r border-black/10 bg-black/5 text-slate-800 px-4 py-6">
+      <aside className="w-72 border-r border-black/10 bg-black/5 text-slate-800 px-4 py-6 flex flex-col">
         <div className="flex items-center justify-between">
           <h1 className="text-sm font-semibold text-slate-900 uppercase tracking-wide text-slate-500">Automation Canvas</h1>
           <button
@@ -186,7 +206,7 @@ export default function AutomationStudio() {
             New
           </button>
         </div>
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-3 flex-1 overflow-y-auto">
           {workflows.map((workflow) => (
             <div
               key={workflow.id}
@@ -209,7 +229,24 @@ export default function AutomationStudio() {
           ))}
           {workflows.length === 0 && <p className="text-xs text-slate-400">No workflows yet.</p>}
         </div>
-        <div className="mt-6 text-[11px] text-slate-400">{syncing ? 'Saving...' : 'Synced'}</div>
+
+        {/* Event Log Section */}
+        <div className="mt-6 border-t border-black/10 pt-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Event Log</h2>
+          <div className="space-y-1 max-h-40 overflow-y-auto">
+            {eventLog.slice(-10).reverse().map((event, index) => (
+              <div key={index} className="text-[10px] bg-white/50 rounded px-2 py-1 border border-black/5">
+                <div className="font-mono text-emerald-600">{event.eventName}</div>
+                <div className="text-slate-500 truncate">{new Date(event.timestamp).toLocaleTimeString()}</div>
+              </div>
+            ))}
+            {eventLog.length === 0 && (
+              <p className="text-[10px] text-slate-400">No events captured yet</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 text-[11px] text-slate-400">{syncing ? 'Saving...' : 'Synced'}</div>
         {error && <p className="mt-3 text-xs text-rose-600">{error}</p>}
       </aside>
 

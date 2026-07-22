@@ -202,7 +202,7 @@ export default function WebBrowserEnhanced() {
   return (
     <div className="flex h-full flex-col">
       {/* Browser Header */}
-      <header className={`border-b border-black/10 ${currentTheme.header} px-4 py-2`}>
+      <header className={`border-b border-black/10 ${currentTheme.header} px-4 py-2`} style={{ pointerEvents: 'auto' }}>
         {/* Navigation Bar */}
         <div className="flex items-center gap-2 mb-2">
           <button
@@ -327,7 +327,7 @@ export default function WebBrowserEnhanced() {
       </header>
 
       {/* Browser Content */}
-      <div className="flex-1 relative bg-white overflow-hidden">
+      <div className="flex-1 relative bg-white overflow-hidden browser-content-wrapper" style={{ pointerEvents: 'auto' }}>
         {!url ? (
           <div className="h-full flex items-center justify-center">
             <div className="text-center">
@@ -413,7 +413,7 @@ export default function WebBrowserEnhanced() {
       </div>
 
       {/* Status Bar */}
-      <footer className={`border-t border-black/10 ${currentTheme.header} px-4 py-1 text-xs flex items-center justify-between`}>
+      <footer className={`border-t border-black/10 ${currentTheme.header} px-4 py-1 text-xs flex items-center justify-between`} style={{ pointerEvents: 'auto' }}>
         <div className="flex items-center gap-4">
           <span className="text-slate-600">
             {viewMode === 'iframe' ? 'Standard' : viewMode === 'reader' ? 'Reader' : 'Source'} Mode

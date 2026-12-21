@@ -1,7 +1,7 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -152,19 +152,24 @@ export default function NotesApp() {
   });
 
   // Update editor when note changes
+  // Content is loaded only when the user switches notes (keyed on the note
+  // id), so the latest note is read through a ref rather than re-running on
+  // every keystroke, which would reset the cursor.
+  const selectedNoteRef = useRef(selectedNote);
+  selectedNoteRef.current = selectedNote;
   useEffect(() => {
-    if (editor && selectedNote) {
-      editor.commands.setContent(selectedNote.content);
+    const note = selectedNoteRef.current;
+    if (editor && note) {
+      editor.commands.setContent(note.content);
     }
   }, [selectedNote?.id, editor]);
 
   // Debounced save
+  const saveTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const debouncedSave = useCallback(
-    (() => {
-      let timeout: NodeJS.Timeout;
-      return (id: string, title: string, content: any, text: string) => {
-        clearTimeout(timeout);
-        timeout = setTimeout(async () => {
+    (id: string, title: string, content: any, text: string) => {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(async () => {
           setSaving(true);
           try {
             const { error } = await supabase
@@ -189,9 +194,9 @@ export default function NotesApp() {
           } finally {
             setSaving(false);
           }
-        }, 1000);
-      };
-    })(),
+      }, 1000);
+    },
+    // State setters are stable and the timer lives in a ref.
     []
   );
 

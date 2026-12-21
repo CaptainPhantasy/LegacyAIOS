@@ -2,7 +2,7 @@
 // Fixed: Type 'Prompt' is not callable - changed prompt() to window.prompt() at line 584
 // Debugged: 2025-09-30T00:00:00.000Z
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { UnifiedAIService } from '@/lib/ai/unified-service';
 import {
@@ -128,12 +128,16 @@ export default function PromptStudio() {
   const promptsRepo = useMemo(() => getPromptsRepository(), []);
   const testsRepo = useMemo(() => getPromptTestsRepository(), []);
 
+  // The mount effect loads prompts once after sign-in; the loader is read
+  // through a ref so selecting a different prompt (which the loader reads)
+  // cannot re-run the mount effect.
+  const loadPromptsRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     const supabase = createClientComponentClient();
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
       if (user) {
-        loadPrompts();
+        loadPromptsRef.current();
       } else {
         setLoading(false);
         setError('Please sign in to use Prompt Studio');
@@ -155,6 +159,7 @@ export default function PromptStudio() {
       setLoading(false);
     }
   };
+  loadPromptsRef.current = loadPrompts;
 
   const selectedPrompt = useMemo(
     () => prompts.find((p) => p.id === selectedPromptId) || null,
@@ -1164,11 +1169,7 @@ function HistoryView({ prompt }: { prompt: Prompt }) {
 
   const testsRepo = useMemo(() => getPromptTestsRepository(), []);
 
-  useEffect(() => {
-    loadTests();
-  }, [prompt.id]);
-
-  const loadTests = async () => {
+  const loadTests = useCallback(async () => {
     try {
       setLoading(true);
       const data = await testsRepo.getTestsForPrompt(prompt.id);
@@ -1178,8 +1179,11 @@ function HistoryView({ prompt }: { prompt: Prompt }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [testsRepo, prompt.id]);
 
+  useEffect(() => {
+    loadTests();
+  }, [loadTests]);
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -1309,11 +1313,7 @@ function AnalyticsView({ prompt }: { prompt: Prompt }) {
 
   const testsRepo = useMemo(() => getPromptTestsRepository(), []);
 
-  useEffect(() => {
-    loadAnalytics();
-  }, [prompt.id]);
-
-  const loadAnalytics = async () => {
+  const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       const [statsData, testsData] = await Promise.all([
@@ -1327,8 +1327,11 @@ function AnalyticsView({ prompt }: { prompt: Prompt }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [testsRepo, prompt.id]);
 
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]);
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -1473,11 +1476,7 @@ function CompareView({ prompt }: { prompt: Prompt }) {
 
   const promptsRepo = useMemo(() => getPromptsRepository(), []);
 
-  useEffect(() => {
-    loadVersions();
-  }, [prompt.id]);
-
-  const loadVersions = async () => {
+  const loadVersions = useCallback(async () => {
     try {
       setLoading(true);
       const data = await promptsRepo.getVersions(prompt.id);
@@ -1487,8 +1486,11 @@ function CompareView({ prompt }: { prompt: Prompt }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [promptsRepo, prompt]);
 
+  useEffect(() => {
+    loadVersions();
+  }, [loadVersions]);
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">

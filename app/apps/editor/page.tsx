@@ -182,60 +182,6 @@ export default function CodeEditorApp() {
   // Compute active file
   const activeFile = useMemo(() => openFiles[activeFileIndex], [openFiles, activeFileIndex]);
 
-  // Boot WebContainer on mount
-  const loadFileTree = useCallback(async () => {
-    try {
-      const tree = await buildFileTree('/');
-      setFileTree(tree);
-    } catch (error) {
-      console.error('[Editor] Failed to load file tree:', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    const bootContainer = async () => {
-      try {
-        console.log('[Editor] Booting WebContainer...');
-        await webcontainer.boot();
-        setWebcontainerReady(true);
-        console.log('[Editor] WebContainer ready');
-
-        // Load initial file tree
-        await loadFileTree();
-      } catch (error) {
-        console.error('[Editor] Failed to boot WebContainer:', error);
-      }
-    };
-
-    bootContainer();
-  }, [loadFileTree]);
-
-  // Auto-save current file on content change (debounced)
-  useEffect(() => {
-    if (!webcontainerReady || activeFileIndex < 0) return;
-
-    const activeFile = openFiles[activeFileIndex];
-    if (!activeFile || !activeFile.isDirty) return;
-
-    const timer = setTimeout(async () => {
-      try {
-        await webcontainer.writeFile(activeFile.path, activeFile.content);
-        console.log('[Editor] Auto-saved:', activeFile.path);
-
-        // Mark as clean
-        setOpenFiles((prev) =>
-          prev.map((f, i) =>
-            i === activeFileIndex ? { ...f, isDirty: false } : f
-          )
-        );
-      } catch (error) {
-        console.error('[Editor] Auto-save failed:', error);
-      }
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [openFiles, activeFileIndex, webcontainerReady]);
-
   const buildFileTree = useCallback(async (path: string): Promise<FileTreeNode[]> => {
     try {
       const entries = await webcontainer.readdir(path);
@@ -305,6 +251,60 @@ export default function CodeEditorApp() {
       setFileTree((prev) => updateTree(prev));
     }
   }, [buildFileTree]);
+
+  // Boot WebContainer on mount
+  const loadFileTree = useCallback(async () => {
+    try {
+      const tree = await buildFileTree('/');
+      setFileTree(tree);
+    } catch (error) {
+      console.error('[Editor] Failed to load file tree:', error);
+    }
+  }, [buildFileTree]);
+
+  useEffect(() => {
+    const bootContainer = async () => {
+      try {
+        console.log('[Editor] Booting WebContainer...');
+        await webcontainer.boot();
+        setWebcontainerReady(true);
+        console.log('[Editor] WebContainer ready');
+
+        // Load initial file tree
+        await loadFileTree();
+      } catch (error) {
+        console.error('[Editor] Failed to boot WebContainer:', error);
+      }
+    };
+
+    bootContainer();
+  }, [loadFileTree]);
+
+  // Auto-save current file on content change (debounced)
+  useEffect(() => {
+    if (!webcontainerReady || activeFileIndex < 0) return;
+
+    const activeFile = openFiles[activeFileIndex];
+    if (!activeFile || !activeFile.isDirty) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        await webcontainer.writeFile(activeFile.path, activeFile.content);
+        console.log('[Editor] Auto-saved:', activeFile.path);
+
+        // Mark as clean
+        setOpenFiles((prev) =>
+          prev.map((f, i) =>
+            i === activeFileIndex ? { ...f, isDirty: false } : f
+          )
+        );
+      } catch (error) {
+        console.error('[Editor] Auto-save failed:', error);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [openFiles, activeFileIndex, webcontainerReady]);
 
   const openFile = useCallback(async (path: string) => {
     // Check if already open

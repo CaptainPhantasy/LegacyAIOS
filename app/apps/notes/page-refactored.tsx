@@ -8,7 +8,7 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -89,7 +89,9 @@ export default function NotesApp() {
   useEffect(() => {
     const unsubscribe = notesRepository.subscribe((event) => {
       if (event.type === 'INSERT') {
-        setNotes((prev) => [event.record, ...prev]);
+        // createNote already prepends the new record; the realtime INSERT for the
+        // same row must not add it a second time.
+        setNotes((prev) => (prev.some((n) => n.id === event.record.id) ? prev : [event.record, ...prev]));
       } else if (event.type === 'UPDATE') {
         setNotes((prev) => prev.map((n) => (n.id === event.record.id ? event.record : n)));
       } else if (event.type === 'DELETE') {
@@ -130,19 +132,24 @@ export default function NotesApp() {
   });
 
   // Update editor when note changes
+  // Content is loaded only when the user switches notes (keyed on the note
+  // id), so the latest note is read through a ref rather than re-running on
+  // every keystroke, which would reset the cursor.
+  const selectedNoteRef = useRef(selectedNote);
+  selectedNoteRef.current = selectedNote;
   useEffect(() => {
-    if (editor && selectedNote) {
-      editor.commands.setContent(selectedNote.content);
+    const note = selectedNoteRef.current;
+    if (editor && note) {
+      editor.commands.setContent(note.content);
     }
   }, [selectedNote?.id, editor]);
 
   // NEW: Debounced save using repository
+  const saveTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const debouncedSave = useCallback(
-    (() => {
-      let timeout: NodeJS.Timeout;
-      return (id: string, title: string, content: any, text: string) => {
-        clearTimeout(timeout);
-        timeout = setTimeout(async () => {
+    (id: string, title: string, content: any, text: string) => {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(async () => {
           setSaving(true);
           try {
             // Repository handles the update and returns the updated record
@@ -159,9 +166,9 @@ export default function NotesApp() {
           } finally {
             setSaving(false);
           }
-        }, 1000);
-      };
-    })(),
+      }, 1000);
+    },
+    // State setters are stable and the timer lives in a ref.
     []
   );
 

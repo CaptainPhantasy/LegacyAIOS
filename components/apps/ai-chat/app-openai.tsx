@@ -3,32 +3,77 @@
 import { useState } from 'react';
 import { Send, Wrench, Settings } from 'lucide-react';
 
+interface ToolCallInfo {
+  tool: string;
+  input: string;
+  output: string;
+}
+
 interface Message {
   role: string;
   content: string;
+  tool_calls?: ToolCallInfo[];
 }
 
 export default function AiChatAppOpenAI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [toolsEnabled, setToolsEnabled] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || loading) return;
 
-    const userMessage = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    // The saved API config (Workspace Settings) is passed to the route, which
+    // resolves the OpenAI key server-side; nothing secret lives in this component.
+    const apiConfig = localStorage.getItem('legacyai-api-config');
+    const parsedConfig = apiConfig ? JSON.parse(apiConfig) : null;
+    if (!parsedConfig?.openai_api_key) {
+      setError('No OpenAI API key configured. Add one in API Settings.');
+      return;
+    }
+
+    const userMessage: Message = { role: 'user', content: input };
+    const history = [...messages, userMessage];
+    setMessages(history);
     setInput('');
     setLoading(true);
+    setError(null);
 
-    // Simulate response
-    setTimeout(() => {
-      const aiMessage = { role: 'assistant', content: 'This is a simulated response.' };
+    try {
+      const response = await fetch('/api/ai/chat-openai', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Config': apiConfig || '{}',
+        },
+        body: JSON.stringify({
+          messages: history.map(({ role, content }) => ({ role, content })),
+          max_tokens: 2000,
+          tools_enabled: toolsEnabled,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to get response from AI service');
+      }
+
+      const data = await response.json();
+      const aiMessage: Message = {
+        role: 'assistant',
+        content: data.content || 'I could not generate a response.',
+        tool_calls: Array.isArray(data.tool_calls) ? data.tool_calls : undefined,
+      };
       setMessages(prev => [...prev, aiMessage]);
+    } catch (err: any) {
+      console.error('AI Chat error:', err);
+      setError(err.message || 'Failed to connect to AI service');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   const openSettings = () => {
@@ -96,9 +141,27 @@ export default function AiChatAppOpenAI() {
                       {msg.role === 'user' ? 'You' : 'GPT-4'}
                     </div>
                     <div className="text-sm whitespace-pre-wrap">{msg.content}</div>
+                    {msg.tool_calls && msg.tool_calls.length > 0 && (
+                      <details className="mt-2 text-xs text-slate-600">
+                        <summary className="cursor-pointer">Used {msg.tool_calls.length} tool{msg.tool_calls.length === 1 ? '' : 's'}</summary>
+                        <ul className="mt-1 space-y-1">
+                          {msg.tool_calls.map((call, i) => (
+                            <li key={i}>
+                              <span className="font-mono font-semibold">{call.tool}</span>
+                              <span className="text-slate-500"> · {call.output}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                 </div>
               ))
+            )}
+            {error && (
+              <div role="alert" className="flex justify-start">
+                <div className="max-w-[70%] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</div>
+              </div>
             )}
             {loading && (
               <div className="flex justify-start">

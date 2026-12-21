@@ -174,12 +174,17 @@ function validateInput(input: any): void {
 }
 
 /**
- * Sanitize user input to prevent injection attacks
+ * Normalize user input before it is stored.
+ *
+ * String contents are passed through untouched. Data is sent through the
+ * Supabase client, which parameterizes every value, and React escapes at
+ * render time, so stripping quote characters bought no protection — it only
+ * corrupted stored data ("it's" became "its", quoted text lost its quotes).
+ * Object keys are still restricted so callers cannot smuggle prototype keys.
  */
 function sanitizeInput(input: any): any {
   if (typeof input === 'string') {
-    // Remove potentially dangerous characters
-    return input.replace(/[<>'"]/g, '');
+    return input;
   }
   if (Array.isArray(input)) {
     return input.map(sanitizeInput);
@@ -260,18 +265,20 @@ async function performQuery(
 async function performCreate(
   supabase: SupabaseClient,
   collection: DataStoreCollection,
-  data: any,
-  userId?: string
+  data: any
 ): Promise<any> {
   const tableName = COLLECTION_TABLE_MAP[collection];
 
   // Sanitize input data
   const sanitizedData = sanitizeInput(data);
 
-  // Add user_id if provided
-  if (userId) {
-    sanitizedData.user_id = userId;
+  // Row ownership comes from the authenticated session, never from
+  // caller-supplied input: a client-chosen userId would set row owner.
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    throw new Error('Create requires a signed-in user');
   }
+  sanitizedData.user_id = auth.user.id;
 
   const { data: created, error } = await supabase
     .from(tableName)
@@ -374,7 +381,7 @@ async function handleDataStore(input: any): Promise<any> {
     // Validate input
     validateInput(input);
 
-    const { collection, operation, filter, data, id, userId } = input;
+    const { collection, operation, filter, data, id } = input;
 
     // Get Supabase client (uses RLS)
     const supabase = getSupabaseClient();
@@ -385,7 +392,7 @@ async function handleDataStore(input: any): Promise<any> {
         return await performQuery(supabase, collection, filter);
 
       case 'create':
-        return await performCreate(supabase, collection, data, userId);
+        return await performCreate(supabase, collection, data);
 
       case 'update':
         return await performUpdate(supabase, collection, id, data);
@@ -445,9 +452,9 @@ async function handleDataStore(input: any): Promise<any> {
  *     description: "Finish the DataStore tool implementation",
  *     priority: "high",
  *     status: "active"
- *   },
- *   userId: "user-id-here"
+ *   }
  * });
+ * // user_id is taken from the signed-in session, not from the caller
  *
  * // Update a contact
  * const updated = await dataStoreTool.handler({
@@ -522,7 +529,6 @@ export const dataStoreTool: MCPTool = {
           status: 'active',
           due_date: '2025-10-01T12:00:00Z',
         },
-        userId: 'user-123',
       },
       output: {
         success: true,
@@ -664,7 +670,6 @@ export interface DataStoreToolInput {
   };
   data?: Record<string, any>;
   id?: string;
-  userId?: string;
 }
 
 /**

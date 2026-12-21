@@ -17,7 +17,8 @@ import type { EventHandler, WildcardHandler } from './app-event-bus';
  *
  * @param eventName - The name of the event to subscribe to
  * @param handler - The callback function to invoke when the event is emitted
- * @param deps - Dependencies array (similar to useEffect)
+ * @param _deps - Accepted for backwards compatibility and ignored: the handler is
+ *               read through a ref, so the subscription only depends on the event name
  *
  * @example
  * ```tsx
@@ -33,7 +34,7 @@ import type { EventHandler, WildcardHandler } from './app-event-bus';
 export function useEventBus<T extends EventName>(
   eventName: T,
   handler: EventHandler<T>,
-  deps: React.DependencyList = []
+  _deps: React.DependencyList = []
 ): void {
   const handlerRef = useRef(handler);
 
@@ -54,7 +55,7 @@ export function useEventBus<T extends EventName>(
     return () => {
       unsubscribe();
     };
-  }, [eventName, ...deps]);
+  }, [eventName]);
 }
 
 /**
@@ -62,7 +63,8 @@ export function useEventBus<T extends EventName>(
  *
  * @param eventName - The name of the event to subscribe to
  * @param handler - The callback function (will be called once and then removed)
- * @param deps - Dependencies array (similar to useEffect)
+ * @param _deps - Accepted for backwards compatibility and ignored: the handler is
+ *               read through a ref, so the subscription only depends on the event name
  *
  * @example
  * ```tsx
@@ -78,7 +80,7 @@ export function useEventBus<T extends EventName>(
 export function useEventBusOnce<T extends EventName>(
   eventName: T,
   handler: EventHandler<T>,
-  deps: React.DependencyList = []
+  _deps: React.DependencyList = []
 ): void {
   const handlerRef = useRef(handler);
   const hasExecutedRef = useRef(false);
@@ -102,7 +104,7 @@ export function useEventBusOnce<T extends EventName>(
     return () => {
       unsubscribe();
     };
-  }, [eventName, ...deps]);
+  }, [eventName]);
 }
 
 /**
@@ -111,7 +113,8 @@ export function useEventBusOnce<T extends EventName>(
  * Useful for logging, analytics, or automation components.
  *
  * @param handler - The callback function that receives all events
- * @param deps - Dependencies array (similar to useEffect)
+ * @param _deps - Accepted for backwards compatibility and ignored: the handler is
+ *               read through a ref, so the subscription only depends on the event name
  *
  * @example
  * ```tsx
@@ -126,7 +129,7 @@ export function useEventBusOnce<T extends EventName>(
  */
 export function useEventBusAll(
   handler: WildcardHandler,
-  deps: React.DependencyList = []
+  _deps: React.DependencyList = []
 ): void {
   const handlerRef = useRef(handler);
 
@@ -144,7 +147,7 @@ export function useEventBusAll(
     return () => {
       unsubscribe();
     };
-  }, deps);
+  }, []);
 }
 
 /**

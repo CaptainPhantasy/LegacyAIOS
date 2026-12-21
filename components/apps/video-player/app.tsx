@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { useWindowContext } from '@/components/desktop/window-context';
 import {
   Play,
   Pause,
@@ -83,6 +84,8 @@ function formatDuration(seconds: number): string {
 }
 
 export default function VideoPlayerApp() {
+  const windowContext = useWindowContext();
+  const isActiveWindow = windowContext?.isActive ?? true;
   const [videoUrl, setVideoUrl] = useState('');
   const [videoTitle, setVideoTitle] = useState('');
   const [recentVideos, setRecentVideos] = useState<RecentVideo[]>([]);
@@ -268,8 +271,10 @@ export default function VideoPlayerApp() {
   // Keyboard shortcuts
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement)?.tagName === 'INPUT') return;
-      if ((event.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      // Player shortcuts apply only while this window is the active one.
+      if (!isActiveWindow) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
       if (event.code === 'Space') {
         event.preventDefault();
@@ -294,7 +299,7 @@ export default function VideoPlayerApp() {
         handleToggleFullscreen();
       }
     },
-    [handleTogglePlay, handleSkip, handleVolumeChange, handleToggleMute, handleToggleFullscreen, state.volume]
+    [isActiveWindow, handleTogglePlay, handleSkip, handleVolumeChange, handleToggleMute, handleToggleFullscreen, state.volume]
   );
 
   useEffect(() => {
@@ -628,7 +633,7 @@ export default function VideoPlayerApp() {
             },
             {
               role: 'user',
-              content: `Search for &quot;${searchQuery}&quot; in a video titled "${videoTitle || 'Sample Video'}". Return JSON: {"results": [{"timestamp": "01:23", "snippet": "relevant text"}, ...]}. Generate 2-4 results.`,
+              content: `Search for "${searchQuery}" in a video titled "${videoTitle || 'Sample Video'}". Return JSON: {"results": [{"timestamp": "01:23", "snippet": "relevant text"}, ...]}. Generate 2-4 results.`,
             },
           ],
           max_tokens: 600,
@@ -653,7 +658,7 @@ export default function VideoPlayerApp() {
         mode: 'search',
         title: 'Search Results',
         data: results,
-        message: `Found ${results.length} matches for &quot;${searchQuery}&quot;.`,
+        message: `Found ${results.length} matches for "${searchQuery}".`,
       });
     } catch (error: any) {
       console.error('Search failed:', error);

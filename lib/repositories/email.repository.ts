@@ -7,6 +7,7 @@
 import { SupabaseRepository } from '@/lib/data/supabase-repository';
 import { getSupabaseClient } from '@/lib/data/client';
 import { Filter, query, filters } from '@/lib/data';
+import { escapePostgrestFilterValue } from './postgrest';
 
 export interface Email {
   id: string;
@@ -211,7 +212,10 @@ export class EmailRepository extends SupabaseRepository<Email> {
     // Full-text search across subject and body
     // Note: For proper implementation, use Supabase's full-text search
     // For now, we'll use a simple ILIKE search
-    const lowerQuery = `%${searchQuery.toLowerCase()}%`;
+    // PostgREST splits `or()` on commas and gives `()` and `.` structural
+    // meaning, so the user-typed query is quoted and escaped before it is
+    // embedded in a filter value (see escapePostgrestFilterValue).
+    const lowerQuery = escapePostgrestFilterValue(searchQuery);
 
     const { data, error } = await getSupabaseClient()
       .from('emails')

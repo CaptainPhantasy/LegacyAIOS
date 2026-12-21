@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { useWindowContext } from '@/components/desktop/window-context';
 import Image from 'next/image';
 import {
   Image as ImageIcon,
@@ -54,6 +55,8 @@ const SAMPLE_IMAGES = [
 ];
 
 export default function ImageViewerApp() {
+  const windowContext = useWindowContext();
+  const isActive = windowContext?.isActive ?? true;
   const [imageUrl, setImageUrl] = useState<string>(SAMPLE_IMAGES[0]);
   const [imageInfo, setImageInfo] = useState<ImageInfo | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -278,7 +281,11 @@ export default function ImageViewerApp() {
 
   useEffect(() => {
     const handleKeyboard = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement)?.tagName === 'INPUT') return;
+      // Only this window's own shortcuts, only while it is the active window,
+      // and never while the user is typing in a field.
+      if (!isActive) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (event.key === 'ArrowLeft') handlePrevImage();
       if (event.key === 'ArrowRight') handleNextImage();
       if (event.key === '+' || event.key === '=') handleZoomIn();
@@ -289,7 +296,7 @@ export default function ImageViewerApp() {
 
     window.addEventListener('keydown', handleKeyboard);
     return () => window.removeEventListener('keydown', handleKeyboard);
-  }, [handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleRotate, handleFitToWindow]);
+  }, [isActive, handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleRotate, handleFitToWindow]);
 
   return (
     <div className="flex h-full flex-col bg-slate-950 text-slate-100">

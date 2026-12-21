@@ -96,12 +96,38 @@ export default function AIChatAppProduction() {
     }
   }, []);
 
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, streamingContent]);
+
+  const loadConversations = useCallback(async () => {
+    if (!repository || !userId) return;
+    try {
+      const convos = await repository.getConversations(userId);
+      setConversations(convos);
+    } catch (error) {
+      console.error('Failed to load conversations:', error);
+    }
+  }, [repository, userId]);
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    if (!repository) return;
+    try {
+      const msgs = await repository.getMessages(conversationId);
+      setMessages(msgs);
+    } catch (error) {
+      console.error('Failed to load messages:', error);
+    }
+  }, [repository]);
+
   // Load conversations
   useEffect(() => {
     if (repository && userId) {
       loadConversations();
     }
-  }, [repository, userId]);
+  }, [loadConversations, repository, userId]);
 
   // Load messages when conversation changes
   useEffect(() => {
@@ -110,32 +136,8 @@ export default function AIChatAppProduction() {
     } else {
       setMessages([]);
     }
-  }, [repository, currentConversation?.id]);
+  }, [loadMessages, repository, currentConversation]);
 
-  // Auto-scroll to bottom
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingContent]);
-
-  const loadConversations = async () => {
-    if (!repository || !userId) return;
-    try {
-      const convos = await repository.getConversations(userId);
-      setConversations(convos);
-    } catch (error) {
-      console.error('Failed to load conversations:', error);
-    }
-  };
-
-  const loadMessages = async (conversationId: string) => {
-    if (!repository) return;
-    try {
-      const msgs = await repository.getMessages(conversationId);
-      setMessages(msgs);
-    } catch (error) {
-      console.error('Failed to load messages:', error);
-    }
-  };
 
   const createNewConversation = async () => {
     if (!repository || !userId) return;

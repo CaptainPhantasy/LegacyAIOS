@@ -577,7 +577,10 @@ export class UnifiedAIService {
         // Fallback to OpenAI
         return {
           client: new OpenAI({ apiKey: this.providerConfig.openaiKey }),
-          actualModel: model.replace('anthropic/', 'openai/').replace('openrouter/', 'openai/'),
+          // A model chosen for another provider ("anthropic/claude-3.5-sonnet")
+          // is not an OpenAI model: renaming its prefix produced a name OpenAI
+          // rejects. Fall back to the configured OpenAI model instead.
+          actualModel: this.openAiFallbackModel(model),
         };
       }
 
@@ -611,6 +614,16 @@ export class UnifiedAIService {
     }
 
     throw new ValidationError('Cannot determine provider configuration');
+  }
+
+  /**
+   * The model to send to OpenAI when the requested model belongs to another
+   * provider: an OpenAI model is used as-is (prefix kept), anything else maps
+   * to the configured fallback model.
+   */
+  private openAiFallbackModel(requested: string): string {
+    if (requested.startsWith('openai/')) return requested;
+    return this.config.fallbackModel;
   }
 
   /**

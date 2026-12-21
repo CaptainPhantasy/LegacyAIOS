@@ -262,9 +262,10 @@ export default function PromptStudio() {
 
     try {
       await promptsRepo.delete(id);
-      setPrompts(prompts.filter((p) => p.id !== id));
+      const next = prompts.filter((p) => p.id !== id);
+      setPrompts(next);
       if (selectedPromptId === id) {
-        setSelectedPromptId(prompts[0]?.id || null);
+        setSelectedPromptId(next[0]?.id || null);
       }
     } catch (err: any) {
       setError(err.message);

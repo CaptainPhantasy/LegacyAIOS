@@ -1,3 +1,12 @@
+-- Notes folders for organization
+CREATE TABLE notes_folders (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  parent_id uuid REFERENCES notes_folders(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Notes table for rich text note-taking app
 CREATE TABLE notes (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -10,15 +19,6 @@ CREATE TABLE notes (
   is_favorite boolean DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
-);
-
--- Notes folders for organization
-CREATE TABLE notes_folders (
-  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  parent_id uuid REFERENCES notes_folders(id) ON DELETE CASCADE,
-  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- Enable RLS

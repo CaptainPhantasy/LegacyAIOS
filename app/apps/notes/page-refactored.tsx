@@ -89,7 +89,9 @@ export default function NotesApp() {
   useEffect(() => {
     const unsubscribe = notesRepository.subscribe((event) => {
       if (event.type === 'INSERT') {
-        setNotes((prev) => [event.record, ...prev]);
+        // createNote already prepends the new record; the realtime INSERT for the
+        // same row must not add it a second time.
+        setNotes((prev) => (prev.some((n) => n.id === event.record.id) ? prev : [event.record, ...prev]));
       } else if (event.type === 'UPDATE') {
         setNotes((prev) => prev.map((n) => (n.id === event.record.id ? event.record : n)));
       } else if (event.type === 'DELETE') {

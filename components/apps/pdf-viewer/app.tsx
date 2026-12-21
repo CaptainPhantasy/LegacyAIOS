@@ -75,36 +75,34 @@ export default function PdfViewerApp() {
       const savedState = localStorage.getItem(STORAGE_KEY);
       if (savedState) {
         const parsed = JSON.parse(savedState);
-        if (parsed.file) {
-          setFile(parsed.file);
-          setCurrentPage(parsed.currentPage || 1);
-          setScale(parsed.scale || 1.0);
-          setFitMode(parsed.fitMode || 'width');
-        }
+        // Only lightweight viewing settings are persisted; the document itself
+        // is re-opened by the user (see the save effect below).
+        setCurrentPage(parsed.currentPage || 1);
+        setScale(parsed.scale || 1.0);
+        setFitMode(parsed.fitMode || 'width');
       }
     } catch (error) {
       console.error('Failed to load PDF viewer state:', error);
     }
   }, []);
 
-  // Save state when it changes
+  // Save viewing settings when they change. The base64 data URL of the
+  // document is never stored: any realistic PDF exceeds the localStorage
+  // quota, so the old write failed every time and could evict other keys.
   useEffect(() => {
-    if (file) {
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            file,
-            currentPage,
-            scale,
-            fitMode,
-          })
-        );
-      } catch (error) {
-        console.error('Failed to save PDF viewer state:', error);
-      }
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          currentPage,
+          scale,
+          fitMode,
+        })
+      );
+    } catch (error) {
+      console.error('Failed to save PDF viewer state:', error);
     }
-  }, [file, currentPage, scale, fitMode]);
+  }, [currentPage, scale, fitMode]);
 
   // Update container width on resize
   useEffect(() => {

@@ -7,6 +7,7 @@ import { DesktopWindow, useDesktopStore } from './use-desktop-store';
 import { useDesktopPreferences } from './use-desktop-preferences';
 import { windowRegistry } from './window-registry';
 import { windowThemeClasses } from './theme-presets';
+import { WindowContext } from './window-context';
 
 interface WindowFrameProps {
   window: DesktopWindow;
@@ -15,6 +16,7 @@ interface WindowFrameProps {
 
 export function WindowFrame({ window, children }: WindowFrameProps) {
   const focusWindow = useDesktopStore((state) => state.focusWindow);
+  const activeWindowId = useDesktopStore((state) => state.activeWindowId);
   const updateWindow = useDesktopStore((state) => state.updateWindow);
   const closeWindow = useDesktopStore((state) => state.closeWindow);
   const minimizeWindow = useDesktopStore((state) => state.minimizeWindow);
@@ -104,7 +106,11 @@ export function WindowFrame({ window, children }: WindowFrameProps) {
               <span className={theme.title}>{window.title}</span>
             </div>
           </div>
-          <div className={`${theme.body} overflow-hidden`}>{children}</div>
+          <div className={`${theme.body} overflow-hidden`}>
+            <WindowContext.Provider value={{ windowId: window.id, appId: window.appId, isActive: window.id === activeWindowId }}>
+              {children}
+            </WindowContext.Provider>
+          </div>
         </div>
       </Rnd>
     </motion.div>
